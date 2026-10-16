@@ -12,8 +12,12 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  YANDEX_OAUTH_TOKEN: ${{ secrets.YANDEX_OAUTH_TOKEN }}
 
 permissions:
   contents: read
@@ -71,6 +75,11 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Configure Yandex Disk token from GitHub secret
+        run: |
+          mkdir -p core/resources
+          printf '%s' "${{ secrets.YANDEX_OAUTH_TOKEN }}" > core/resources/yandex_disk_token.txt
 
       - name: Compile kotlin and build classes
         run: ./gradlew classes
@@ -137,6 +146,11 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Configure Yandex Disk token from GitHub secret
+        run: |
+          mkdir -p core/resources
+          printf '%s' "${{ secrets.YANDEX_OAUTH_TOKEN }}" > core/resources/yandex_disk_token.txt
 
       - name: Prepare .aab (for Google Play) and .apk (for Github) files
         shell: bash
