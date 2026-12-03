@@ -1,0 +1,39 @@
+name: Rebase yadisk on latest upstream release
+
+# Scheduled because GitHub cannot trigger a workflow from another repository's
+# release event. The cron job polls the newest upstream release and publishes a
+# matching "-yadisk" release as soon as there is one.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Log the plan without pushing, tagging or releasing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rebase-yadisk
+  cancel-in-progress: false
+
+jobs:
+  rebase-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout automation (fork default branch)
+        uses: actions/checkout@v4
+
+      - name: Authenticate git as the workflow bot
+        run: gh auth setup-git
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Rebase and release
+        run: bash .github/scripts/rebase-yadisk.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
