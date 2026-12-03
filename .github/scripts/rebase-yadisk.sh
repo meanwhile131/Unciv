@@ -172,6 +172,23 @@ if [[ "$already_tagged" == "0" ]]; then
     git -C "$work_tree" rebase --abort 2>/dev/null || true
     die "rebase of $YADISK_BRANCH onto $upstream_tag failed (conflicts or missing identity); see output above. Nothing was pushed."
   fi
+  # Rebased `buildAndDeploy.yml` can break the normal tagged-release build on
+  # newer upstreams: duplicate `permissions` keys, and `check-version-tag`
+  # would mark `X.Y.Z-yadisk` as a pre-release. Normalize it on this commit.
+  deploy_wf="$work_tree/.github/workflows/buildAndDeploy.yml"
+  if [[ -f "$deploy_wf" ]]; then
+    if python3 "$(dirname "${BASH_SOURCE[0]}")/fix-build-and-deploy.py" "$deploy_wf"; then
+      git -C "$work_tree" add .github/workflows/buildAndDeploy.yml
+      if ! git -C "$work_tree" diff --cached --quiet; then
+        git -C "$work_tree" -c user.name="$bot_name" -c user.email="$bot_email" \
+          commit -q -m "Build normal tagged release with binaries for -yadisk tags" \
+          -m "Single permissions:contents:write; -yadisk tags are full releases; prerelease=false; make_latest=true."
+        log "Adjusted buildAndDeploy.yml for a normal -yadisk tagged release"
+      fi
+    else
+      log "WARNING: could not normalize buildAndDeploy.yml; tagging anyway"
+    fi
+  fi
   commit="$(git -C "$work_tree" rev-parse HEAD)"
 
   if [[ "$base_before" != "$commit" ]]; then
