@@ -50,6 +50,10 @@ retry() {
   done
 }
 
+# Identity used for commits recreated by the rebase.
+bot_name="${GIT_AUTHOR_NAME:-${GIT_COMMITTER_NAME:-yadisk automation}}"
+bot_email="${GIT_AUTHOR_EMAIL:-${GIT_COMMITTER_EMAIL:-yadisk-automation@localhost}}"
+
 scratch="$(mktemp -d "$TMP_ROOT/rebase-yadisk.XXXXXX")"
 repo_root="$scratch/repo"
 
@@ -160,9 +164,13 @@ if [[ "$already_tagged" == "0" ]]; then
 
   base_before="$(git -C "$work_tree" rev-parse HEAD)"
   log "Rebasing $YADISK_BRANCH onto $upstream_tag (was $base_before)"
-  if ! git -C "$work_tree" rebase "$upstream_tag"; then
+  # Explicit identity: rebase creates commits and CI runners have no user.name/
+  # user.email configured. Passed per-command; no repo config is modified.
+  if ! git -C "$work_tree" \
+        -c user.name="$bot_name" -c user.email="$bot_email" \
+        rebase "$upstream_tag"; then
     git -C "$work_tree" rebase --abort 2>/dev/null || true
-    die "rebase of $YADISK_BRANCH onto $upstream_tag hit conflicts; resolve manually and re-run. See output above."
+    die "rebase of $YADISK_BRANCH onto $upstream_tag failed (conflicts or missing identity); see output above. Nothing was pushed."
   fi
   commit="$(git -C "$work_tree" rev-parse HEAD)"
 
