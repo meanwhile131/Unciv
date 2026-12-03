@@ -26,6 +26,9 @@ jobs:
     steps:
       - name: Checkout automation (fork default branch)
         uses: actions/checkout@v4
+        with:
+          # PAT via `gh auth setup-git` must not be shadowed by checkout's token.
+          persist-credentials: false
 
       - name: Authenticate git as the release bot
         run: gh auth setup-git
