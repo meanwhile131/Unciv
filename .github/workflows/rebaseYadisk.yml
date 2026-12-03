@@ -27,13 +27,13 @@ jobs:
       - name: Checkout automation (fork default branch)
         uses: actions/checkout@v4
 
-      - name: Authenticate git as the workflow bot
+      - name: Authenticate git as the release bot
         run: gh auth setup-git
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.YADISK_BOT_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Rebase and release
         run: bash .github/scripts/rebase-yadisk.sh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.YADISK_BOT_TOKEN || secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
