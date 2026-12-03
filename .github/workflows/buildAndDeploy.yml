@@ -19,9 +19,6 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   YANDEX_OAUTH_TOKEN: ${{ secrets.YANDEX_OAUTH_TOKEN }}
 
-permissions:
-  contents: read
-
 jobs:
   get-release-body:
     runs-on: ubuntu-latest
@@ -285,7 +282,7 @@ jobs:
             REF: ${{ github.ref_name }}
         run: |
             import os, re
-            m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-patch(\d+))?", os.environ["REF"])
+            m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-patch(\d+))?(?:-yadisk)?", os.environ["REF"])
             if not m:
                 raise SystemExit(f"Unsupported version tag: {os.environ['REF']}")
             major, minor, third, patch = (int(x or 0) for x in m.groups())
@@ -363,7 +360,7 @@ jobs:
       - name: Check if this is a real release or a test version, for Github release
         id: check-version-tag
         run: |
-          if [[ ${{ github.ref_name }} =~ [0-9]\.[0-9]+\.[0-9]+(-patch[0-9]+)?$ ]]; then
+          if [[ ${{ github.ref_name }} =~ [0-9]\.[0-9]+\.[0-9]+(-patch[0-9]+)?(-yadisk)?$ ]]; then
             echo "real_release=true" >> $GITHUB_OUTPUT
           fi
 
@@ -374,7 +371,8 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: deploy/*
           tag: ${{ github.ref }}
-          prerelease: ${{ steps.check-version-tag.outputs.real_release != 'true' }}
+          prerelease: false
+          make_latest: true
           overwrite: true
           file_glob: true
           # <--- Use environment variables that was created earlier - see https://github.com/svenstaro/upload-release-action
