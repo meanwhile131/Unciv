@@ -282,7 +282,7 @@ jobs:
             REF: ${{ github.ref_name }}
         run: |
             import os, re
-            m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-patch(\d+))?(?:-yadisk)?(?:-yadisk)?", os.environ["REF"])
+            m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-patch(\d+))?(?:-yadisk)?(?:-yadisk)?(?:-yadisk)?", os.environ["REF"])
             if not m:
                 raise SystemExit(f"Unsupported version tag: {os.environ['REF']}")
             major, minor, third, patch = (int(x or 0) for x in m.groups())
